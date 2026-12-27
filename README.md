@@ -39,8 +39,8 @@ Team needs come from NFL.com's 2027 draft order article (entering Week 7, 2026) 
 Live data on the website:
 
 - `live/order.json` (Tankathon) and `live/records.json` (ESPN) live in the GitHub repo.
-- `.github/workflows/refresh-live.yml` runs `scripts/refresh_live.py` every day at 12:00 UTC on GitHub's
-  servers (no computer needs to be on) and commits the files only when something changed. It keeps refreshing
+- `.github/workflows/refresh-live.yml` runs `scripts/refresh_live.py` every 2 hours on GitHub's
+  servers (no computer needs to be on; GitHub can start runs hours late) and commits the files only when something changed. It keeps refreshing
   the order through the 2027 draft; records stop after the regular season.
 - The page re-checks the files every 15 minutes while open.
 - Compensatory picks: `order.json` also carries `comp` (Tankathon's comp picks, projected by OverTheCap until the NFL
@@ -52,11 +52,12 @@ Live data on the website:
 
 Big boards (`live/boards.json`):
 
-- `scripts/refresh_boards.py` (same daily job) reads Dan's and JP's Google Sheets, published to the web as CSV.
+- `scripts/refresh_boards.py` (same workflow, once a day) reads Dan's and JP's Google Sheets, published to the web as CSV.
   The links are in `SHEETS` at the top of the script, each with a `credit` and `link` shown with the board on the
   site (in the picker, under the prospect list, and in player profiles). Guest boards are added the same way. Columns are found by header name (OR, First/Last Name or
   Player, Pos., College/School, PR), so the sheets can be rearranged.
 - Rows that share one OR value six or more times (e.g. a "273" fill-in) count as listed but not ranked.
+  A board with fewer than 40 ranked players (someone is re-ranking) keeps its last finished copy and shows a warning on the run.
 - Players are matched to the General board by name, or by a close spelling at the same school and position, to
   keep height, weight and class. The job's run page on GitHub (Actions → the run → Summary) lists ranked players
   it couldn't match. For a player who really isn't on the General board, add his height (inches), weight and class

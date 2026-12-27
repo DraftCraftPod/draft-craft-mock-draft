@@ -1,6 +1,6 @@
 """Refresh live/order.json (Tankathon projected draft order) and live/records.json (ESPN standings).
 
-Run daily by .github/workflows/refresh-live.yml. Writes a file only when its data changed, and only after
+Run every 2 hours by .github/workflows/refresh-live.yml. Writes a file only when its data changed, and only after
 validating it, so a Tankathon redesign or an ESPN outage leaves the last good copy in place.
 Standard library only.
 """

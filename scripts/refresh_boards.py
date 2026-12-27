@@ -75,6 +75,10 @@ UNRANKED_BUCKET = 6
 RANK_COLS = ("or", "overall", "rank", "b", "board")
 
 
+class BoardNotReady(ValueError):
+    """The sheet loaded fine but is mid-edit: too few players have their own overall rank."""
+
+
 def norm(name):
     name = re.sub(r"\b(jr|sr|ii|iii|iv|v)\b\.?", "", name.lower())
     return re.sub(r"[^a-z]", "", name)
@@ -185,7 +189,7 @@ def parse_board(text):
         if pr_count[(e["pos"], e["pr"])] >= 3:
             e["pr"] = None
     if len(ranked) < 40:
-        raise ValueError(f"only {len(ranked)} ranked players")
+        raise BoardNotReady(f"only {len(ranked)} players have their own overall rank")
     skipped = [e["name"] for e in ranked + others if not e["pos"]]
     def player(e, rank):
         p = {"key": norm(e["name"]), "name": e["name"], "pos": e["pos"], "school": e["school"], "rank": rank, "posRank": e["pr"], "g": e["g"]}
@@ -205,6 +209,10 @@ def main():
         label = cfg["label"]
         try:
             players, skipped = parse_board(fetch(cfg["csv"]))
+        except BoardNotReady as e:  # being re-ranked: keep the last finished board, and don't fail the run
+            print(f"::warning::{label}: kept the last finished board ({e})")
+            report.append(f"### {label}\nKept the last finished board: {e}. It updates once the sheet is ranked again.\n")
+            continue
         except Exception as e:  # keep the last good copy of this board
             print(f"{label}: skipped ({e})")
             failed = True

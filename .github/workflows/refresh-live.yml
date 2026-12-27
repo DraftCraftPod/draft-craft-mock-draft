@@ -2,7 +2,11 @@ name: Refresh live draft order, records and boards
 
 on:
   schedule:
-    - cron: "0 12 * * *"  # every day at 12:00 UTC (8 AM Eastern in fall, 7 AM in winter)
+    # GitHub often starts scheduled runs hours late (5 to 9 hours in Dec 2026), so the draft order is checked every
+    # 2 hours: even a late run picks up Saturday's games before Sunday morning. Nothing is committed if it hasn't changed.
+    - cron: "23 */2 * * *"  # draft order and records only
+    # Everything, including the big boards. Boards stay daily because the site's up/down arrows compare with the last change.
+    - cron: "0 12 * * *"    # every day at 12:00 UTC or later
   workflow_dispatch:       # "Run workflow" button on GitHub
 
 permissions:
@@ -20,10 +24,10 @@ jobs:
       - name: Fetch Tankathon order and ESPN records
         run: python3 scripts/refresh_live.py
       - name: Fetch Dan's and JP's big boards from Google Sheets
-        if: always()
+        if: always() && github.event.schedule != '23 */2 * * *'
         run: python3 scripts/refresh_boards.py
       - name: Copy the big boards to the Big Board page on draftcraftpod.com (Webflow CMS)
-        if: always()
+        if: always() && github.event.schedule != '23 */2 * * *'
         run: python3 scripts/sync_webflow_boards.py
         env:
           WEBFLOW_TOKEN: ${{ secrets.WEBFLOW_TOKEN }}
@@ -35,6 +39,7 @@ jobs:
           git add live/
           if ! git diff --cached --quiet; then
             git commit -m "Refresh live draft data"
+            git pull --rebase -X theirs  # another refresh may have pushed since checkout
             git push
             # Commits made with the workflow token don't always rebuild GitHub Pages, so ask for a build
             gh api -X POST "repos/${{ github.repository }}/pages/builds" --silent || echo "Pages build request failed"
